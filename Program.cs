@@ -1,5 +1,6 @@
-﻿// Заготовка самостоятельной работы: инфраструктура собрана, логика — за вами.
-// Что делать, описано в README.md рядом с этим файлом.
+﻿using DotNetEnv;
+
+Env.TraversePath().Load();
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,14 +20,17 @@ builder.Services.AddSingleton(NpgsqlDataSource.Create(connectionString));
 builder.Services.AddSingleton<IDialogArchive, PostgresDialogArchive>();
 
 // --- Готово: клиент к локальной модели ------------------------------------
-var ollamaEndpoint = builder.Configuration["Ollama:Endpoint"]!;
-var ollamaModel = builder.Configuration["Ollama:Model"]!;
+/*var ollamaEndpoint = builder.Configuration["Ollama:Endpoint"]!;
+var ollamaModel = builder.Configuration["Ollama:Model"]!;*/
+string apiKey = Environment.GetEnvironmentVariable("API_KEY")!;
+string model = Environment.GetEnvironmentVariable("MODEL")!;
+string endpoint = Environment.GetEnvironmentVariable("BASE_URL_POLZA")!;
 
 IChatClient chatClient = new OpenAIClient(
-	new ApiKeyCredential("ollama"),
-	new OpenAIClientOptions { Endpoint = new Uri(ollamaEndpoint) }
+	new ApiKeyCredential(apiKey),
+	new OpenAIClientOptions { Endpoint = new Uri(endpoint) }
 )
-	.GetChatClient(ollamaModel)
+	.GetChatClient(model)
 	.AsIChatClient();
 
 builder.Services.AddSingleton(chatClient);

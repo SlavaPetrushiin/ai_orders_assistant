@@ -52,6 +52,6 @@ public sealed class PostgresDialogArchive(NpgsqlDataSource dataSource)
 	{
 		await using var command = dataSource.CreateCommand("DELETE FROM dialogs WHERE dialog_id = $1");
 		command.Parameters.AddWithValue(dialogId);
-		await command.ExecuteScalarAsync();
+		await command.ExecuteNonQueryAsync();
 	}
 }

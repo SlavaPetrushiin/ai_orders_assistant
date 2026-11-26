@@ -1,4 +1,5 @@
 ﻿using DotNetEnv;
+using Services;
 
 Env.TraversePath().Load();
 
@@ -14,6 +15,7 @@ var connectionString =
 
 // NpgsqlDataSource — пул соединений, один на приложение
 builder.Services.AddSingleton(NpgsqlDataSource.Create(connectionString));
+builder.Services.AddScoped<IChatService, ChatService>();
 
 // Вот здесь и происходит выбор хранилища: сервису достаётся IDialogArchive,
 // а какой именно — решает эта строка
@@ -62,31 +64,11 @@ var app = builder.Build();
 // Шаг 4 обязателен: без него потеряется текущий обмен, причём молча.
 app.MapPost(
 	"/api/chat",
-	async (ChatRequest request, AIAgent agent, IDialogArchive archive) =>
+	async (ChatRequest request, IChatService chatService) =>
 	{
-		AgentSession session;
+		var result = await chatService.ChatAsync(request.DialogId, request.Message);
 
-		var storedJson = await archive.LoadAsync(request.DialogId);
-
-		if (!string.IsNullOrWhiteSpace(storedJson))
-		{
-			using JsonDocument stored = JsonDocument.Parse(storedJson);
-			session = await agent.DeserializeSessionAsync(stored.RootElement);
-			Console.WriteLine($"Архив восстановлен ${request.DialogId}");
-		}
-		else
-		{
-			session = await agent.CreateSessionAsync();
-			Console.WriteLine($"Создан новый архив ${request.DialogId}");
-		}
-
-		AgentResponse response = await agent.RunAsync(request.Message, session);
-
-		JsonElement updated = await agent.SerializeSessionAsync(session);
-
-		await archive.StoreAsync(request.DialogId, updated.GetRawText());
-
-		return Results.Ok(new { response = response.Text });
+		return Results.Ok(new { response = result });
 	}
 );
 
@@ -94,14 +76,11 @@ app.MapPost(
 // Удалите разговор из архива и верните 204 No Content
 app.MapDelete(
 	"/api/chat/{dialogId}",
-	async (string dialogId, IDialogArchive archive) =>
+	async (string dialogId, IChatService chatService) =>
 	{
-		await Task.CompletedTask;
+		await chatService.DeleteAsync(dialogId);
 
-		return Results.Problem(
-			"Не реализовано",
-			statusCode: StatusCodes.Status501NotImplemented
-		);
+		return Results.NoContent();
 	}
 );
 

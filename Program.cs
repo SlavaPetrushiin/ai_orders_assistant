@@ -1,5 +1,6 @@
 ﻿using DotNetEnv;
 using Services;
+using Services.Repositories;
 
 Env.TraversePath().Load();
 
@@ -14,12 +15,14 @@ var connectionString =
 	);
 
 // NpgsqlDataSource — пул соединений, один на приложение
+builder.Services.AddSingleton<UserCardProvider>();
 builder.Services.AddSingleton(NpgsqlDataSource.Create(connectionString));
 builder.Services.AddScoped<IChatService, ChatService>();
 
-// Вот здесь и происходит выбор хранилища: сервису достаётся IDialogArchive,
+// Вот здесь и происходит выбор хранилища: сервису достаётся IDialogRepository,
 // а какой именно — решает эта строка
-builder.Services.AddSingleton<IDialogArchive, PostgresDialogArchive>();
+builder.Services.AddSingleton<IDialogRepository, DialogRepository>();
+builder.Services.AddSingleton<IUserRepository, UserRepository>();
 
 // --- Готово: клиент к локальной модели ------------------------------------
 /*var ollamaEndpoint = builder.Configuration["Ollama:Endpoint"]!;
@@ -47,9 +50,18 @@ var instructions = """
 """;
 
 builder.Services.AddSingleton<AIAgent>(sp =>
-	sp.GetRequiredService<IChatClient>()
-		.AsAIAgent(name: "OrderSupport", instructions: instructions)
-);
+{
+	var chatClient = sp.GetRequiredService<IChatClient>();
+	var UserCardProvider = sp.GetRequiredService<UserCardProvider>();
+	return chatClient.AsAIAgent(
+		new ChatClientAgentOptions
+		{
+			Name = "OrderSupport",
+			ChatOptions = new ChatOptions { Instructions = instructions },
+			AIContextProviders = [UserCardProvider],
+		}
+	);
+});
 
 var app = builder.Build();
 
@@ -57,7 +69,7 @@ app.MapPost(
 	"/api/chat",
 	async (ChatRequest request, IChatService chatService) =>
 	{
-		var result = await chatService.ChatAsync(request.DialogId, request.Message);
+		var result = await chatService.ChatAsync(request.UserId, request.DialogId, request.Message);
 
 		return Results.Ok(new { response = result });
 	}

@@ -1,6 +1,6 @@
 using System.Text;
 
-internal sealed class UserCardProvider : AIContextProvider
+public sealed class UserCardProvider : AIContextProvider
 {
     private readonly ProviderSessionState<UserCard> cardState;
     private readonly IChatClient extractor;

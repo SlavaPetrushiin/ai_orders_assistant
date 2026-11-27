@@ -53,15 +53,6 @@ builder.Services.AddSingleton<AIAgent>(sp =>
 
 var app = builder.Build();
 
-// --- ЗАДАНИЕ: разговор с памятью ------------------------------------------
-// Реализуйте цикл «достать → прогнать → сохранить»:
-//   1. взять сессию из архива по request.DialogId;
-//   2. если её нет — создать новую через CreateSessionAsync();
-//      если есть — поднять через DeserializeSessionAsync();
-//   3. прогнать реплику: agent.RunAsync(request.Message, session);
-//   4. сериализовать сессию обратно и сохранить в архив;
-//   5. вернуть текст ответа.
-// Шаг 4 обязателен: без него потеряется текущий обмен, причём молча.
 app.MapPost(
 	"/api/chat",
 	async (ChatRequest request, IChatService chatService) =>
@@ -72,8 +63,7 @@ app.MapPost(
 	}
 );
 
-// --- ЗАДАНИЕ: забыть разговор ---------------------------------------------
-// Удалите разговор из архива и верните 204 No Content
+
 app.MapDelete(
 	"/api/chat/{dialogId}",
 	async (string dialogId, IChatService chatService) =>
@@ -87,4 +77,4 @@ app.MapDelete(
 app.Run();
 
 // Тело запроса на разговор
-record ChatRequest(string DialogId, string Message);
+record ChatRequest(string DialogId, int UserId, string Message);

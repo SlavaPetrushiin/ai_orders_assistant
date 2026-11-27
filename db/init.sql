@@ -16,7 +16,8 @@ CREATE TABLE IF NOT EXISTS users
 (
     id SERIAL PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
-    email VARCHAR(100) UNIQUE NOT NULL
+    email VARCHAR(100) UNIQUE NOT NULL,
+    preferred_delivery_time TIME 
 );
 
 CREATE TABLE IF NOT EXISTS orders
@@ -25,19 +26,19 @@ CREATE TABLE IF NOT EXISTS orders
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, 
     city VARCHAR(100) NOT NULL,                                     
     address TEXT NOT NULL,                                         
-    status VARCHAR(50) DEFAULT 'new' CHECK (status IN ('new', 'processing', 'shipped', 'delivered', 'cancelled')),                                
+    status VARCHAR(50) DEFAULT 'new' CHECK (status IN ('new', 'processing', 'shipped', 'delivered', 'cancelled')), 
+    expected_delivery_date DATE,                                
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP                  
 );
 
-INSERT INTO users (name, email) VALUES
-('Иван Иванов', 'ivan.ivanov@example.com'),
-('Петр Петров', 'petr.petrov@example.com'),
-('Анна Смирнова', 'anna.smirnova@example.com');
+INSERT INTO users (name, email, preferred_delivery_time) VALUES
+('Иван Иванов', 'ivan.ivanov@example.com', '18:00:00'),
+('Петр Петров', 'petr.petrov@example.com', '10:00:00'),
+('Анна Смирнова', 'anna.smirnova@example.com', NULL);
 
 
-INSERT INTO orders (user_id, city, address, status) VALUES
-(1, 'Москва', 'ул. Ленина, д. 10, кв. 5', 'delivered'),
-(1, 'Москва', 'Ленинградский проспект, д. 25', 'processing'),
-(2, 'Санкт-Петербург', 'Невский проспект, д. 100, кв. 12', 'shipped'),
-(2, 'Казань', 'ул. Баумана, д. 15', 'new');
-
+INSERT INTO orders (user_id, city, address, status, expected_delivery_date) VALUES
+(1, 'Москва', 'ул. Ленина, д. 10, кв. 5', 'delivered', '2023-10-25'),
+(1, 'Москва', 'Ленинградский проспект, д. 25', 'processing', '2023-11-05'),
+(2, 'Санкт-Петербург', 'Невский проспект, д. 100, кв. 12', 'shipped', '2023-11-02'),
+(2, 'Казань', 'ул. Баумана, д. 15', 'new', '2023-11-10');

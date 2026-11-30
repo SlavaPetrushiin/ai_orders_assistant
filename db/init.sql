@@ -1,17 +1,3 @@
--- Схема создаётся автоматически при первом запуске контейнера.
--- Один диалог — одна строка: ключ разговора и сериализованная сессия агента.
-CREATE TABLE IF NOT EXISTS dialogs
-(
-    dialog_id    text PRIMARY KEY,
-    -- Именно text, а не jsonb: jsonb нормализует объект и меняет порядок ключей,
-    -- а десериализатор сессии требует служебное поле $type первым
-    session_json text        NOT NULL,
-    updated_at   timestamptz NOT NULL DEFAULT now()
-);
-
--- Пригодится, когда дойдёте до чистки старых разговоров
-CREATE INDEX IF NOT EXISTS dialogs_updated_at_idx ON dialogs (updated_at);
-
 CREATE TABLE IF NOT EXISTS users
 (
     id SERIAL PRIMARY KEY,
@@ -19,6 +5,24 @@ CREATE TABLE IF NOT EXISTS users
     email VARCHAR(100) UNIQUE NOT NULL,
     preferred_delivery_time TIME 
 );
+
+-- Схема создаётся автоматически при первом запуске контейнера.
+-- Один диалог — одна строка: ключ разговора и сериализованная сессия агента.
+CREATE TABLE IF NOT EXISTS dialogs
+(
+    dialog_id text NOT NULL, 
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    -- Именно text, а не jsonb: jsonb нормализует объект и меняет порядок ключей,
+    -- а десериализатор сессии требует служебное поле $type первым
+    session_json text        NOT NULL,
+    updated_at   timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (dialog_id, user_id)
+);
+
+-- Пригодится, когда дойдёте до чистки старых разговоров
+CREATE INDEX IF NOT EXISTS dialogs_updated_at_idx ON dialogs (updated_at);
+
+
 
 CREATE TABLE IF NOT EXISTS orders
 (
@@ -32,9 +36,10 @@ CREATE TABLE IF NOT EXISTS orders
 );
 
 INSERT INTO users (name, email, preferred_delivery_time) VALUES
-('Иван Иванов', 'ivan.ivanov@example.com', '18:00:00'),
-('Петр Петров', 'petr.petrov@example.com', '10:00:00'),
-('Анна Смирнова', 'anna.smirnova@example.com', NULL);
+('Иван Иванов',  'ivan.ivanov@example.com',   '18:00:00'),
+('Петр Петров',  'petr.petrov@example.com',   '10:00:00'),
+('Анна Смирнова','anna.smirnova@example.com', NULL)
+ON CONFLICT (email) DO NOTHING; 
 
 
 INSERT INTO orders (user_id, city, address, status, expected_delivery_date) VALUES

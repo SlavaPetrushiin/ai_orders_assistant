@@ -14,15 +14,20 @@ var connectionString =
 		"Не задана строка подключения Dialogs"
 	);
 
+builder.Services.AddHttpContextAccessor();
+
 // NpgsqlDataSource — пул соединений, один на приложение
 builder.Services.AddSingleton<UserCardProvider>();
 builder.Services.AddSingleton(NpgsqlDataSource.Create(connectionString));
+
 builder.Services.AddScoped<IChatService, ChatService>();
+builder.Services.AddSingleton<OrderService>();
 
 // Вот здесь и происходит выбор хранилища: сервису достаётся IDialogRepository,
 // а какой именно — решает эта строка
 builder.Services.AddSingleton<IDialogRepository, DialogRepository>();
 builder.Services.AddSingleton<IUserRepository, UserRepository>();
+builder.Services.AddSingleton<IOrderRepository, OrderRepository>();
 
 // --- Готово: клиент к локальной модели ------------------------------------
 /*var ollamaEndpoint = builder.Configuration["Ollama:Endpoint"]!;
@@ -53,11 +58,18 @@ builder.Services.AddSingleton<AIAgent>(sp =>
 {
 	var chatClient = sp.GetRequiredService<IChatClient>();
 	var UserCardProvider = sp.GetRequiredService<UserCardProvider>();
+	var orderService = sp.GetRequiredService<OrderService>();
 	return chatClient.AsAIAgent(
 		new ChatClientAgentOptions
 		{
 			Name = "OrderSupport",
-			ChatOptions = new ChatOptions { Instructions = instructions },
+			ChatOptions = new ChatOptions
+			{
+				Instructions = instructions,
+				Tools = [
+					AIFunctionFactory.Create(orderService.GetOrderAsync)
+				]
+			},
 			AIContextProviders = [UserCardProvider],
 		}
 	);
@@ -67,9 +79,14 @@ var app = builder.Build();
 
 app.MapPost(
 	"/api/chat",
-	async (ChatRequest request, IChatService chatService) =>
+	async (HttpContext context, ChatRequest request, IChatService chatService) =>
 	{
-		var result = await chatService.ChatAsync(request.UserId, request.DialogId, request.Message);
+		if (!int.TryParse(context.Request.Headers["X-User-Id"], out var userId))
+			return Results.BadRequest("Заголовок X-User-Id обязателен и должен быть числом");
+
+		Console.WriteLine($"Пользователь: {userId}");
+
+		var result = await chatService.ChatAsync(userId, request.DialogId, request.Message);
 
 		return Results.Ok(new { response = result });
 	}
@@ -78,9 +95,14 @@ app.MapPost(
 
 app.MapDelete(
 	"/api/chat/{dialogId}",
-	async (string dialogId, IChatService chatService) =>
+	async (HttpContext context, string dialogId, IChatService chatService) =>
 	{
-		await chatService.DeleteAsync(dialogId);
+		if (!int.TryParse(context.Request.Headers["X-User-Id"], out var userId))
+			return Results.BadRequest("Заголовок X-User-Id обязателен и должен быть числом");
+			
+		Console.WriteLine($"Пользователь: {userId}");
+
+		await chatService.DeleteAsync(userId, dialogId);
 
 		return Results.NoContent();
 	}
@@ -89,4 +111,4 @@ app.MapDelete(
 app.Run();
 
 // Тело запроса на разговор
-record ChatRequest(string DialogId, int UserId, string Message);
+record ChatRequest(string DialogId, string Message);

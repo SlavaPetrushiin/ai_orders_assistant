@@ -5,7 +5,7 @@ namespace Services;
 public interface IChatService
 {
     Task<string> ChatAsync(int user_id, string dialog_id, string message);
-    Task DeleteAsync(string dialog_id);
+    Task DeleteAsync(int user_id, string dialog_id);
 }
 
 public class ChatService : IChatService
@@ -23,29 +23,29 @@ public class ChatService : IChatService
         _userCardProvider = userCardProvider;
     }
 
-    public async Task<string> ChatAsync(int user_id, string dialog_id, string message)
+    public async Task<string> ChatAsync(int userId, string dialogId, string message)
     {
         AgentSession session;
 
-        var storedJson = await _archive.GetByIdAsync(dialog_id);
+        var storedJson = await _archive.GetUserDialogAsync(userId, dialogId);
 
         if (!string.IsNullOrWhiteSpace(storedJson))
         {
             using JsonDocument stored = JsonDocument.Parse(storedJson);
             session = await _agent.DeserializeSessionAsync(stored.RootElement);
-            Console.WriteLine($"Архив восстановлен ${dialog_id}");
+            Console.WriteLine($"Архив восстановлен {dialogId}");
         }
         else
         {
             session = await _agent.CreateSessionAsync();
-            Console.WriteLine($"Создан новый архив ${dialog_id}");
+            Console.WriteLine($"Создан новый архив {dialogId}");
         }
 
         var userCard = _userCardProvider.GetCard(session);
 
         if (string.IsNullOrWhiteSpace(userCard.Name))
         {
-            User? user = await _userRepository.GetByIdAsync(user_id);
+            User? user = await _userRepository.GetByIdAsync(userId);
             if (user is null)
             {
                 return "Пользователь не найден";
@@ -55,17 +55,25 @@ public class ChatService : IChatService
             userCard.PreferredDeliveryTime = user.PreferredDeliveryTime?.ToString("HH:mm");
         }
 
-        AgentResponse response = await _agent.RunAsync(message, session);
+        var runOptions = new AgentRunOptions
+        {
+            AdditionalProperties = new AdditionalPropertiesDictionary
+            {
+                ["UserId"] = userId
+            }
+        };
+
+        AgentResponse response = await _agent.RunAsync(message, session, runOptions);
 
         JsonElement updated = await _agent.SerializeSessionAsync(session);
 
-        await _archive.StoreAsync(dialog_id, updated.GetRawText());
+        await _archive.StoreAsync(userId, dialogId, updated.GetRawText());
 
         return response.Text;
     }
 
-    public async Task DeleteAsync(string dialog_id)
+    public async Task DeleteAsync(int userId, string dialog_id)
     {
-        await _archive.DeleteAsync(dialog_id);
+        await _archive.DeleteAsync(userId, dialog_id);
     }
 }

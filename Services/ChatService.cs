@@ -55,15 +55,7 @@ public class ChatService : IChatService
             userCard.PreferredDeliveryTime = user.PreferredDeliveryTime?.ToString("HH:mm");
         }
 
-        var runOptions = new AgentRunOptions
-        {
-            AdditionalProperties = new AdditionalPropertiesDictionary
-            {
-                ["UserId"] = userId
-            }
-        };
-
-        AgentResponse response = await _agent.RunAsync(message, session, runOptions);
+        AgentResponse response = await _agent.RunAsync(message, session);
 
         JsonElement updated = await _agent.SerializeSessionAsync(session);
 

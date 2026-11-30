@@ -1,42 +1,36 @@
 using System.ComponentModel;
 using Services.Repositories;
 
-public class OrderService(IHttpContextAccessor httpContextAccessor)
+public class OrderService(IHttpContextAccessor httpContextAccessor, IOrderRepository orders)
 {
-    [Description(
-    """
-    Возвращает один конкретный заказ пользователя.
-    Вызывать только если явно передан id заказа.
-    """
-  )]
-    async public Task<object?> GetOrderAsync(
-        [Description("Id заказа, тип int, например 1")]
-        int orderId,
-        AIFunctionArguments args,
-        IServiceProvider services
-    )
-    {
-        Console.WriteLine($"--- ИНСТРУМЕНТ ВЫЗВАН: Заказ №{orderId} ---");
+	[Description(
+	"""
+	Возвращает один конкретный заказ пользователя.
+	Вызывать только если явно передан id заказа.
+	""")]
+	public async Task<object?> GetOrderAsync(
+		[Description("Id заказа, тип int, например 1")]
+		int orderId)
+	{
+		Console.WriteLine($"--- ИНСТРУМЕНТ ВЫЗВАН: Заказ №{orderId} ---");
 
-        if (args.Context?.TryGetValue("UserId", out var userIdObj) != true || userIdObj is not int userId)
-        {
-            Console.WriteLine("!!! ОШИБКА: UserId не передан в контекст !!!");
-            return "Системная ошибка: не удалось определить пользователя.";
-        }
+		if (!int.TryParse(httpContextAccessor.HttpContext?.Request.Headers["X-User-Id"], out var userId))
+		{
+			Console.WriteLine("!!! ОШИБКА: заголовок X-User-Id отсутствует !!!");
+			return "Системная ошибка: не удалось определить пользователя.";
+		}
 
-        Console.WriteLine($"--- ID Пользователя: {userId} ---");
+		Console.WriteLine($"--- ID Пользователя: {userId} ---");
 
-        using var scope = services.CreateScope();
-        var repo = scope.ServiceProvider.GetRequiredService<IOrderRepository>();
-        var result = await repo.GetByUserAndOrderAsync(userId, orderId);
+		var result = await orders.GetByUserAndOrderAsync(userId, orderId);
 
-        if (result == null)
-        {
-            Console.WriteLine($"--- Заказ №{orderId} НЕ НАЙДЕН для пользователя {userId} ---");
-            return $"Заказ №{orderId} не найден в системе.";
-        }
+		if (result == null)
+		{
+			Console.WriteLine($"--- Заказ №{orderId} НЕ НАЙДЕН для пользователя {userId} ---");
+			return $"Заказ №{orderId} не найден в системе.";
+		}
 
-        Console.WriteLine($"--- Заказ найден: {result.City}, статус {result.Status} ---");
-        return result;
-    }
+		Console.WriteLine($"--- Заказ найден: {result.City}, статус {result.Status} ---");
+		return result;
+	}
 }

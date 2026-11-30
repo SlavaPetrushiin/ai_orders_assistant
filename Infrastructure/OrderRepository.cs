@@ -29,7 +29,7 @@ public sealed class OrderRepository(NpgsqlDataSource dataSource) : IOrderReposit
     {
         Console.WriteLine("Я тут");
         await using var command = dataSource.CreateCommand("""
-			SSELECT id, user_id, city, address, status, expected_delivery_date, created_at
+			SELECT id, user_id, city, address, status, expected_delivery_date, created_at
 			FROM orders WHERE user_id = $1 AND id = $2
 			""");
 

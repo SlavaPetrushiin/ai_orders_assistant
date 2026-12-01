@@ -1,6 +1,4 @@
-using Services.Repositories;
-
-public sealed class OrderRepository(NpgsqlDataSource dataSource) : IOrderRepository
+public sealed class OrderRepository(NpgsqlDataSource dataSource)
 {
     public async Task<User?> GetByIdAsync(int id)
     {
@@ -27,7 +25,6 @@ public sealed class OrderRepository(NpgsqlDataSource dataSource) : IOrderReposit
 
     public async Task<Order?> GetByUserAndOrderAsync(int userId, int orderId)
     {
-        Console.WriteLine("Я тут");
         await using var command = dataSource.CreateCommand("""
 			SELECT id, user_id, city, address, status, expected_delivery_date, created_at
 			FROM orders WHERE user_id = $1 AND id = $2
@@ -35,10 +32,8 @@ public sealed class OrderRepository(NpgsqlDataSource dataSource) : IOrderReposit
 
         command.Parameters.AddWithValue(userId);
         command.Parameters.AddWithValue(orderId);
-        Console.WriteLine("Я тут 2");
-        await using var reader = await command.ExecuteReaderAsync();
 
-        Console.WriteLine("!!!!!!!!!!!!!!!!!");
+        await using var reader = await command.ExecuteReaderAsync();
 
         if (!await reader.ReadAsync()) return null;
 
@@ -52,10 +47,5 @@ public sealed class OrderRepository(NpgsqlDataSource dataSource) : IOrderReposit
             ExpectedDeliveryDate = reader.IsDBNull(5) ? null : reader.GetDateTime(5),
             CreatedAt = reader.GetDateTime(6),
         };
-    }
-
-    Task<Order?> IBaseRepository<Order, int>.GetByIdAsync(int id)
-    {
-        throw new NotImplementedException();
     }
 }

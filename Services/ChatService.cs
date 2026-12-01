@@ -5,8 +5,8 @@ namespace Services;
 
 public interface IChatService
 {
-    Task<string> ChatAsync(int user_id, string dialog_id, string message);
-    Task DeleteAsync(int user_id, string dialog_id);
+    Task<string> ChatAsync(int userId, string dialogId, string message);
+    Task DeleteAsync(int userId, string dialogId);
 }
 
 public class ChatService : IChatService

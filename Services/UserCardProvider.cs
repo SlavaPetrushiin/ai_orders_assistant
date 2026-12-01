@@ -29,7 +29,7 @@ public sealed class UserCardProvider : AIContextProvider
         var briefing = new StringBuilder();
 
         briefing.AppendLine(
-            $"Пользователя зовут {card.Name}. Предпочтительное время дотсвавки {card.PreferredDeliveryTime}"
+            $"Пользователя зовут {card.Name}. Предпочтительное время доставки {card.PreferredDeliveryTime}"
         );
 
         return new ValueTask<AIContext>(

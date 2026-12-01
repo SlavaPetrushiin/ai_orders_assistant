@@ -1,6 +1,8 @@
 ﻿using DotNetEnv;
 using Services;
 using Services.Repositories;
+using Shared.Exceptions;
+using Shared.Exceptions.Handler;
 
 Env.TraversePath().Load();
 
@@ -15,6 +17,7 @@ var connectionString =
 	);
 
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddExceptionHandler<CustomExceptionHandler>();
 
 // NpgsqlDataSource — пул соединений, один на приложение
 builder.Services.AddSingleton<UserCardProvider>();
@@ -81,14 +84,19 @@ builder.Services.AddSingleton<AIAgent>(sp =>
 
 var app = builder.Build();
 
+app.UseExceptionHandler();
+
 app.MapPost(
 	"/api/chat",
 	async (HttpContext context, ChatRequest request, IChatService chatService) =>
 	{
 		if (!int.TryParse(context.Request.Headers["X-User-Id"], out var userId))
-			return Results.BadRequest("Заголовок X-User-Id обязателен и должен быть числом");
-
-		Console.WriteLine($"Пользователь: {userId}");
+		{
+			throw new ValidationException(new Dictionary<string, string[]>()
+			{
+				["X-User-Id"] = ["Заголовок X-User-Id обязателен и должен быть числом"]
+			});
+		}
 
 		var result = await chatService.ChatAsync(userId, request.DialogId, request.Message);
 
@@ -103,8 +111,6 @@ app.MapDelete(
 	{
 		if (!int.TryParse(context.Request.Headers["X-User-Id"], out var userId))
 			return Results.BadRequest("Заголовок X-User-Id обязателен и должен быть числом");
-
-		Console.WriteLine($"Пользователь: {userId}");
 
 		await chatService.DeleteAsync(userId, dialogId);
 

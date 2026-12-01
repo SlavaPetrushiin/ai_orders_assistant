@@ -1,4 +1,5 @@
 using Services.Repositories;
+using Shared.Exceptions;
 
 namespace Services;
 
@@ -48,14 +49,24 @@ public class ChatService : IChatService
             User? user = await _userRepository.GetByIdAsync(userId);
             if (user is null)
             {
-                return "Пользователь не найден";
+                throw new NotFoundException("Пользователь не найден");
             }
 
             userCard.Name = user.Name;
             userCard.PreferredDeliveryTime = user.PreferredDeliveryTime?.ToString("HH:mm");
         }
 
-        AgentResponse response = await _agent.RunAsync(message, session);
+        AgentResponse response;
+
+        try
+        {
+            response = await _agent.RunAsync(message, session);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or ClientResultException)
+        {
+            throw new ServiceUnavailableException("Модель недоступна");
+        }
+
 
         JsonElement updated = await _agent.SerializeSessionAsync(session);
 

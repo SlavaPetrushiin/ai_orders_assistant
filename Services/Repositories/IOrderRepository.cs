@@ -1,6 +1,6 @@
 namespace Services.Repositories;
 
-public interface IOrderRepository : IBaseRepository<Order, int>
+public interface IOrderRepository
 {
     public Task<Order?> GetByUserAndOrderAsync(int userId, int orderId);
 }
